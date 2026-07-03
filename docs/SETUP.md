@@ -1,36 +1,31 @@
 # Setup status
 
-## Current status: blocked on Gmail re-authorization
+## Current status: live
 
-The Gmail MCP connector's token expired mid-setup (`requires re-authorization
-(token expired)` / `403` on every Gmail call). Nothing has been created in
-the live Gmail account yet — no labels, no triggers.
+Gmail was reauthorized and setup is complete as of 2026-07-03. All 11
+taxonomy labels exist in the account and both scheduled triggers are
+enabled.
 
-**Action needed from the account owner:** reconnect the Gmail connector at
-claude.ai → Settings → Connectors → Gmail → reconnect. A fresh Claude session
-picks up the refreshed token automatically; an already-open session cannot
-self-refresh it.
+Labels created: `Category/Sales`, `Category/Support`, `Category/Spam`,
+`Category/Personal`, `Category/Finances`, `Priority/Urgent`,
+`Priority/High`, `Priority/Medium`, `Priority/Low`,
+`Automation/Processed`, `Automation/Escalated`.
 
-## Steps to activate, once Gmail is reauthorized
+Triggers created (Claude Code Remote, `create_new_session_on_fire: true`):
+- `Gmail Hourly Triage` (`trig_014FvspfQ8EDAgQhyzW5iXFf`) — cron
+  `0 * * * *` — runs the "Hourly triage run" procedure in `CLAUDE.md`.
+- `Gmail Daily Cleanup` (`trig_0143oCzRNFJ8EPEmdF86SHHa`) — cron
+  `0 3 * * *` — runs the "Daily cleanup run" procedure in `CLAUDE.md`.
+  Its first firing also sweeps any pre-existing backlog older than 6
+  months (query isn't scoped to "new mail"), so no separate backfill step
+  is needed.
 
-1. **Create labels** — one `create_label` call per label in the taxonomy
-   defined in `CLAUDE.md` (5 category labels, 4 priority labels, 2 automation
-   bookkeeping labels: `Automation/Processed`, `Automation/Escalated`). Nested
-   labels (`Category/Sales`, etc.) auto-create their parent.
+## Remaining verification
 
-2. **Create the two scheduled triggers** (Claude Code Remote `create_trigger`,
-   `create_new_session_on_fire: true` so each run starts clean):
-   - `Gmail Hourly Triage` — cron `0 * * * *` — prompt: run the "Hourly
-     triage run" procedure in `CLAUDE.md`.
-   - `Gmail Daily Cleanup` — cron `0 3 * * *` — prompt: run the "Daily
-     cleanup run" procedure in `CLAUDE.md`. This run's first firing also
-     sweeps the existing backlog (query is `older_than:6m`, not scoped to
-     "new mail"), so no separate backfill step is needed.
-
-3. **Verify** — after the first hourly run fires, spot-check a few triaged
-   threads in Gmail for correct labels; after the first daily run fires,
-   confirm the trash count in the run summary looks sane before trusting it
-   unattended.
+- After the first hourly run fires, spot-check a few triaged threads in
+  Gmail for correct labels and draft quality.
+- After the first daily run fires, confirm the trash count in the run
+  summary looks sane before trusting it unattended.
 
 ## Design decisions (for reference)
 
